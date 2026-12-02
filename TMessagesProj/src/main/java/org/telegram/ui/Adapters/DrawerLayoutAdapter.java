@@ -234,6 +234,9 @@ public class DrawerLayoutAdapter extends RecyclerListView.SelectionAdapter {
     private void resetItems() {
         accountNumbers.clear();
         for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
+            if (a == 3 && UserConfig.selectedAccount != 3) {
+            continue;
+            }
             if (UserConfig.getInstance(a).isClientActivated()) {
                 accountNumbers.add(a);
             }

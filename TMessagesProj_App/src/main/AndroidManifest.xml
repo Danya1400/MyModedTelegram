@@ -3,5 +3,18 @@
     xmlns:tools="http://schemas.android.com/tools"
     package="org.telegram.messenger.regular"
     android:installLocation="auto">
-    <application android:name="org.telegram.messenger.ApplicationLoaderImpl" tools:replace="name" />
+    <application android:name="org.telegram.messenger.ApplicationLoaderImpl" tools:replace="name">
+        <activity-alias
+            android:name="org.telegram.ui.LaunchActivityMask"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_round"
+            android:label="Заметки"
+            android:targetActivity="org.telegram.ui.LaunchActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+    </application>
 </manifest>

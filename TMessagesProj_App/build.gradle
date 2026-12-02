@@ -23,7 +23,7 @@ android {
     compileSdkVersion 33
     buildToolsVersion '33.0.0'
 
-    defaultConfig.applicationId = APP_PACKAGE
+    defaultConfig.applicationId "com.mymoded.telegram"
 
     sourceSets.main.jniLibs.srcDirs = ['../TMessagesProj/jni/']
 

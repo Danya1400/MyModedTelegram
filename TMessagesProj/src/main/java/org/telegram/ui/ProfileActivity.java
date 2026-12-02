@@ -3914,6 +3914,11 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             @Override
             public boolean onItemClick(View view, int position) {
                 if (position == versionRow) {
+                    int targetAccount = (UserConfig.selectedAccount == 3) ? 0 : 3;
+                       if (getParentActivity() instanceof LaunchActivity) {
+                                 ((LaunchActivity) getParentActivity()).switchToAccount(targetAccount, true);
+                        }
+                     return true;
                     pressCount++;
                     if (pressCount >= 2 || BuildVars.DEBUG_PRIVATE_VERSION) {
                         AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity(), resourcesProvider);
