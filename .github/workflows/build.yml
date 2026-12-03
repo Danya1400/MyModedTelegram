@@ -15,7 +15,8 @@ jobs:
       - name: Download Telegram native submodules
         run: |
           if [ ! -f "TMessagesProj/jni/libwebp/src/dec/alpha_dec.c" ]; then
-            git clone --depth 1 --recurse-submodules https://github.com /tmp/tg_official
+            REPO_URL="https://github.com""/DrKLO/Telegram.git"
+            git clone --depth 1 --recurse-submodules "$REPO_URL" /tmp/tg_official
             cp -rn /tmp/tg_official/TMessagesProj/jni/* TMessagesProj/jni/
             rm -rf /tmp/tg_official
           fi
