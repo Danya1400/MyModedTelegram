@@ -21,6 +21,13 @@ jobs:
       - name: Accept Android SDK Licenses
         run: yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
 
+      - name: Create API_KEYS file
+        run: |
+          cat << 'EOF' > API_KEYS
+          APP_ID=33745939
+          APP_HASH="661c798b48c477154b68c03bcf23d5f2"
+          EOF
+
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
