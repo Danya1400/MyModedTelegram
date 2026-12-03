@@ -12,6 +12,14 @@ jobs:
         with:
           submodules: recursive
 
+      - name: Download Telegram native submodules
+        run: |
+          if [ ! -f "TMessagesProj/jni/libwebp/src/dec/alpha_dec.c" ]; then
+            git clone --depth 1 --recurse-submodules https://github.com /tmp/tg_official
+            cp -rn /tmp/tg_official/TMessagesProj/jni/* TMessagesProj/jni/
+            rm -rf /tmp/tg_official
+          fi
+
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
