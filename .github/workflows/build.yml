@@ -179,7 +179,6 @@ jobs:
             build_vpx_arch "x86" "i686-linux-android" "16" "--disable-mmx --disable-sse --disable-sse2 --disable-sse3 --disable-ssse3 --disable-sse4_1 --disable-avx --disable-avx2"
             build_vpx_arch "x86_64" "x86_64-linux-android" "21" "--disable-mmx --disable-sse --disable-sse2 --disable-sse3 --disable-ssse3 --disable-sse4_1 --disable-avx --disable-avx2"
           fi
-
           - name: Create API_KEYS and fallback google-services.json
         run: |
           cat << 'EOF' > API_KEYS
@@ -237,5 +236,5 @@ jobs:
         with:
           name: MyModedTelegram-APK
           path: |
-          **/build/outputs/apk/**/*.apk
-           !**/build/outputs/apk/**/androidTest/**
+            **/build/outputs/apk/**/*.apk
+            !**/build/outputs/apk/**/androidTest/**
