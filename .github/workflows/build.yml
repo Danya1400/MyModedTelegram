@@ -12,23 +12,25 @@ jobs:
         with:
           submodules: recursive
 
-      - name: Download Telegram native submodules
+      - name: Download missing native libraries
         run: |
           if [ ! -f "TMessagesProj/jni/libwebp/src/dec/alpha_dec.c" ]; then
             rm -rf TMessagesProj/jni/libwebp
             WEBP_URL="https://github.com""/webmproject/libwebp.git"
             git clone --depth 1 "$WEBP_URL" TMessagesProj/jni/libwebp
           fi
-          
-          REPO_URL="https://github.com""/DrKLO/Telegram.git"
-          git clone --depth 1 --recurse-submodules "$REPO_URL" /tmp/tg_official
-          for dir in ffmpeg tgcalls boringssl lz4 rlottie; do
-            if [ -z "$(ls -A "TMessagesProj/jni/$dir" 2>/dev/null)" ] && [ -d "/tmp/tg_official/TMessagesProj/jni/$dir" ]; then
-              rm -rf "TMessagesProj/jni/$dir"
-              cp -r "/tmp/tg_official/TMessagesProj/jni/$dir" "TMessagesProj/jni/"
-            fi
-          done
-          rm -rf /tmp/tg_official
+
+          if [ ! -f "TMessagesProj/jni/ffmpeg/configure" ]; then
+            rm -rf TMessagesProj/jni/ffmpeg
+            FFMPEG_URL="https://github.com""/FFmpeg/FFmpeg.git"
+            git clone --depth 1 --branch n4.4.4 "$FFMPEG_URL" TMessagesProj/jni/ffmpeg
+          fi
+
+          if [ ! -f "TMessagesProj/jni/boringssl/CMakeLists.txt" ]; then
+            rm -rf TMessagesProj/jni/boringssl
+            BORING_URL="https://github.com""/google/boringssl.git"
+            git clone --depth 1 "$BORING_URL" TMessagesProj/jni/boringssl
+          fi
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -46,15 +48,8 @@ jobs:
           TOOLCHAIN="$NDK/toolchains/llvm/prebuilt/linux-x86_64"
           export PATH="$TOOLCHAIN/bin:$PATH"
 
-          # 1. Пробуем запустить штатные скрипты Telegram, если они есть
+          # 1. Собираем BoringSSL, если есть штатный скрипт
           cd "$GITHUB_WORKSPACE/TMessagesProj/jni"
-          for script in build_ffmpeg_clang.sh ffmpeg/build_ffmpeg_clang.sh; do
-            if [ -f "$script" ]; then
-              chmod +x "$script"
-              (cd "$(dirname "$script")" && ./"$(basename "$script")") || true
-            fi
-          done
-
           for script in build_boringssl.sh boringssl/build_boringssl.sh; do
             if [ -f "$script" ] && [ ! -d "boringssl/build" ]; then
               chmod +x "$script"
@@ -62,9 +57,16 @@ jobs:
             fi
           done
 
-          # 2. Если штатный скрипт не создал libswscale.a, собираем FFmpeg принудительно
+          # 2. Собираем FFmpeg (сначала штатным скриптом, если не создастся - вручную)
+          for script in build_ffmpeg_clang.sh ffmpeg/build_ffmpeg_clang.sh; do
+            if [ -f "$script" ]; then
+              chmod +x "$script"
+              (cd "$(dirname "$script")" && ./"$(basename "$script")") || true
+            fi
+          done
+
           if [ ! -f "$GITHUB_WORKSPACE/TMessagesProj/jni/ffmpeg/build/armeabi-v7a/lib/libswscale.a" ]; then
-            echo "Fallback: compiling FFmpeg manually for Android architectures..."
+            echo "Compiling FFmpeg for Android architectures..."
             cd "$GITHUB_WORKSPACE/TMessagesProj/jni/ffmpeg"
             
             build_arch() {
