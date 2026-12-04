@@ -35,7 +35,7 @@ jobs:
           if [ ! -f "TMessagesProj/jni/boringssl/CMakeLists.txt" ]; then
             rm -rf TMessagesProj/jni/boringssl
             BORING_URL="https://github.com""/google/boringssl.git"
-            git clone --depth 1 --branch chromium-stable "$BORING_URL" TMessagesProj/jni/boringssl
+            git clone --depth 1 "$BORING_URL" TMessagesProj/jni/boringssl
           fi
 
       - name: Set up JDK 17
