@@ -15,16 +15,20 @@ jobs:
       - name: Download Telegram native submodules
         run: |
           if [ ! -f "TMessagesProj/jni/libwebp/src/dec/alpha_dec.c" ]; then
-            REPO_URL="https://github.com""/DrKLO/Telegram.git"
-            git clone --depth 1 --recurse-submodules "$REPO_URL" /tmp/tg_official
-            for dir in libwebp ffmpeg tgcalls boringssl lz4 rlottie; do
-              if [ -d "/tmp/tg_official/TMessagesProj/jni/$dir" ]; then
-                rm -rf "TMessagesProj/jni/$dir"
-                cp -r "/tmp/tg_official/TMessagesProj/jni/$dir" "TMessagesProj/jni/"
-              fi
-            done
-            rm -rf /tmp/tg_official
+            rm -rf TMessagesProj/jni/libwebp
+            WEBP_URL="https://github.com""/webmproject/libwebp.git"
+            git clone --depth 1 "$WEBP_URL" TMessagesProj/jni/libwebp
           fi
+          
+          REPO_URL="https://github.com""/DrKLO/Telegram.git"
+          git clone --depth 1 --recurse-submodules "$REPO_URL" /tmp/tg_official
+          for dir in ffmpeg tgcalls boringssl lz4 rlottie voip; do
+            if [ -d "/tmp/tg_official/TMessagesProj/jni/$dir" ]; then
+              rm -rf "TMessagesProj/jni/$dir"
+              cp -r "/tmp/tg_official/TMessagesProj/jni/$dir" "TMessagesProj/jni/"
+            fi
+          done
+          rm -rf /tmp/tg_official
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
