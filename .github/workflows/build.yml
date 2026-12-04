@@ -35,7 +35,7 @@ jobs:
           if [ ! -f "TMessagesProj/jni/boringssl/CMakeLists.txt" ]; then
             rm -rf TMessagesProj/jni/boringssl
             BORING_URL="https://github.com""/google/boringssl.git"
-            git clone --depth 1 "$BORING_URL" TMessagesProj/jni/boringssl
+            git clone --depth 1 --branch chromium-stable "$BORING_URL" TMessagesProj/jni/boringssl
           fi
 
       - name: Set up JDK 17
@@ -54,16 +54,33 @@ jobs:
           TOOLCHAIN="$NDK/toolchains/llvm/prebuilt/linux-x86_64"
           export PATH="$TOOLCHAIN/bin:$PATH"
 
-          # 1. Сборка BoringSSL (если есть штатный скрипт)
-          cd "$GITHUB_WORKSPACE/TMessagesProj/jni"
-          for script in build_boringssl.sh boringssl/build_boringssl.sh; do
-            if [ -f "$script" ] && [ ! -d "boringssl/build" ]; then
-              chmod +x "$script"
-              (cd "$(dirname "$script")" && ./"$(basename "$script")") || true
-            fi
-          done
+          # 1. Сборка BoringSSL через CMake для всех 4 архитектур
+          if [ ! -f "$GITHUB_WORKSPACE/TMessagesProj/jni/boringssl/build/armeabi-v7a/ssl/libssl.a" ]; then
+            echo "Compiling BoringSSL for Android architectures..."
+            cd "$GITHUB_WORKSPACE/TMessagesProj/jni/boringssl"
+            
+            build_boring_arch() {
+              ABI=$1
+              API=$2
+              BUILD_DIR="$GITHUB_WORKSPACE/TMessagesProj/jni/boringssl/build/$ABI"
+              mkdir -p "$BUILD_DIR"
+              cmake -B "$BUILD_DIR" -S . \
+                -DANDROID_ABI="$ABI" \
+                -DANDROID_PLATFORM="android-$API" \
+                -DANDROID_NDK="$NDK" \
+                -DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake" \
+                -DOPENSSL_NO_ASM=1 \
+                -DCMAKE_BUILD_TYPE=Release
+              cmake --build "$BUILD_DIR" --target ssl crypto -j$(nproc)
+            }
 
-          # 2. Сборка FFmpeg (с флагом --enable-avresample)
+            build_boring_arch "armeabi-v7a" "16"
+            build_boring_arch "arm64-v8a" "21"
+            build_boring_arch "x86" "16"
+            build_boring_arch "x86_64" "21"
+          fi
+
+          # 2. Сборка FFmpeg
           if [ ! -f "$GITHUB_WORKSPACE/TMessagesProj/jni/ffmpeg/build/armeabi-v7a/lib/libavresample.a" ]; then
             echo "Compiling FFmpeg for Android architectures..."
             cd "$GITHUB_WORKSPACE/TMessagesProj/jni/ffmpeg"
@@ -100,7 +117,8 @@ jobs:
               make install
             }
 
-            build_ffmpeg_arch "armeabi-v7a" "armv7a-linux-androideabi" "16" "arm"build_ffmpeg_arch "arm64-v8a" "aarch64-linux-android" "21" "aarch64"
+            build_ffmpeg_arch "armeabi-v7a" "armv7a-linux-androideabi" "16" "arm"
+            build_ffmpeg_arch "arm64-v8a" "aarch64-linux-android" "21" "aarch64"
             build_ffmpeg_arch "x86" "i686-linux-android" "16" "x86"
             build_ffmpeg_arch "x86_64" "x86_64-linux-android" "21" "x86_64"
           fi
