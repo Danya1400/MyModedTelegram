@@ -26,6 +26,12 @@ jobs:
             git clone --depth 1 --branch n4.4.4 "$FFMPEG_URL" TMessagesProj/jni/ffmpeg
           fi
 
+          if [ ! -f "TMessagesProj/jni/libvpx/configure" ]; then
+            rm -rf TMessagesProj/jni/libvpx
+            VPX_URL="https://github.com""/webmproject/libvpx.git"
+            git clone --depth 1 --branch v1.11.0 "$VPX_URL" TMessagesProj/jni/libvpx
+          fi
+
           if [ ! -f "TMessagesProj/jni/boringssl/CMakeLists.txt" ]; then
             rm -rf TMessagesProj/jni/boringssl
             BORING_URL="https://github.com""/google/boringssl.git"
@@ -48,7 +54,7 @@ jobs:
           TOOLCHAIN="$NDK/toolchains/llvm/prebuilt/linux-x86_64"
           export PATH="$TOOLCHAIN/bin:$PATH"
 
-          # 1. Собираем BoringSSL, если есть штатный скрипт
+          # 1. Сборка BoringSSL (если есть штатный скрипт)
           cd "$GITHUB_WORKSPACE/TMessagesProj/jni"
           for script in build_boringssl.sh boringssl/build_boringssl.sh; do
             if [ -f "$script" ] && [ ! -d "boringssl/build" ]; then
@@ -57,19 +63,12 @@ jobs:
             fi
           done
 
-          # 2. Собираем FFmpeg (сначала штатным скриптом, если не создастся - вручную)
-          for script in build_ffmpeg_clang.sh ffmpeg/build_ffmpeg_clang.sh; do
-            if [ -f "$script" ]; then
-              chmod +x "$script"
-              (cd "$(dirname "$script")" && ./"$(basename "$script")") || true
-            fi
-          done
-
+          # 2. Сборка FFmpeg
           if [ ! -f "$GITHUB_WORKSPACE/TMessagesProj/jni/ffmpeg/build/armeabi-v7a/lib/libswscale.a" ]; then
             echo "Compiling FFmpeg for Android architectures..."
             cd "$GITHUB_WORKSPACE/TMessagesProj/jni/ffmpeg"
             
-            build_arch() {
+            build_ffmpeg_arch() {
               ARCH=$1
               TARGET=$2
               API=$3
@@ -100,9 +99,50 @@ jobs:
               make install
             }
 
-            build_arch "armeabi-v7a" "armv7a-linux-androideabi" "16" "arm"build_arch "arm64-v8a" "aarch64-linux-android" "21" "aarch64"
-            build_arch "x86" "i686-linux-android" "16" "x86"
-            build_arch "x86_64" "x86_64-linux-android" "21" "x86_64"
+            build_ffmpeg_arch "armeabi-v7a" "armv7a-linux-androideabi" "16" "arm"
+            build_ffmpeg_arch "arm64-v8a" "aarch64-linux-android" "21" "aarch64"build_ffmpeg_arch "x86" "i686-linux-android" "16" "x86"
+            build_ffmpeg_arch "x86_64" "x86_64-linux-android" "21" "x86_64"
+          fi
+
+          # 3. Сборка libvpx
+          if [ ! -f "$GITHUB_WORKSPACE/TMessagesProj/jni/libvpx/build/armeabi-v7a/lib/libvpx.a" ]; then
+            echo "Compiling libvpx for Android architectures..."
+            cd "$GITHUB_WORKSPACE/TMessagesProj/jni/libvpx"
+
+            build_vpx_arch() {
+              ARCH=$1
+              VPX_TARGET=$2
+              CLANG_TARGET=$3
+              API=$4
+              OUT_DIR="$GITHUB_WORKSPACE/TMessagesProj/jni/libvpx/build/$ARCH"
+              mkdir -p "$OUT_DIR"
+              make distclean || true
+              CC="$TOOLCHAIN/bin/$CLANG_TARGET$API-clang" \
+              CXX="$TOOLCHAIN/bin/$CLANG_TARGET$API-clang++" \
+              AR="$TOOLCHAIN/bin/llvm-ar" \
+              LD="$TOOLCHAIN/bin/$CLANG_TARGET$API-clang++" \
+              STRIP="$TOOLCHAIN/bin/llvm-strip" \
+              ./configure \
+                --prefix="$OUT_DIR" \
+                --target="$VPX_TARGET" \
+                --enable-static \
+                --disable-shared \
+                --disable-examples \
+                --disable-tools \
+                --disable-docs \
+                --disable-unit-tests \
+                --enable-vp8 \
+                --enable-vp9 \
+                --enable-realtime-only \
+                --disable-runtime-cpu-detect
+              make -j$(nproc)
+              make install
+            }
+
+            build_vpx_arch "armeabi-v7a" "armv7-android-gcc" "armv7a-linux-androideabi" "16"
+            build_vpx_arch "arm64-v8a" "arm64-android-gcc" "aarch64-linux-android" "21"
+            build_vpx_arch "x86" "x86-android-gcc" "i686-linux-android" "16"
+            build_vpx_arch "x86_64" "x86_64-android-gcc" "x86_64-linux-android" "21"
           fi
 
       - name: Create API_KEYS file
