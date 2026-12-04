@@ -35,7 +35,10 @@ jobs:
           if [ ! -f "TMessagesProj/jni/boringssl/CMakeLists.txt" ]; then
             rm -rf TMessagesProj/jni/boringssl
             BORING_URL="https://github.com""/google/boringssl.git"
-            git clone --depth 1 "$BORING_URL" TMessagesProj/jni/boringssl
+            git clone "$BORING_URL" TMessagesProj/jni/boringssl
+            cd TMessagesProj/jni/boringssl
+            git checkout $(git rev-list -n 1 --before="2021-06-01" HEAD)
+            cd "$GITHUB_WORKSPACE"
           fi
 
       - name: Set up JDK 17
@@ -54,7 +57,7 @@ jobs:
           TOOLCHAIN="$NDK/toolchains/llvm/prebuilt/linux-x86_64"
           export PATH="$TOOLCHAIN/bin:$PATH"
 
-          # 1. Сборка BoringSSL через CMake для всех 4 архитектур
+          # 1. Сборка BoringSSL (версии 2021 года, совместимой с NDK 21.4)
           if [ ! -f "$GITHUB_WORKSPACE/TMessagesProj/jni/boringssl/build/armeabi-v7a/ssl/libssl.a" ]; then
             echo "Compiling BoringSSL for Android architectures..."
             cd "$GITHUB_WORKSPACE/TMessagesProj/jni/boringssl"
