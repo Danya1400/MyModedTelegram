@@ -63,8 +63,8 @@ jobs:
             fi
           done
 
-          # 2. Сборка FFmpeg
-          if [ ! -f "$GITHUB_WORKSPACE/TMessagesProj/jni/ffmpeg/build/armeabi-v7a/lib/libswscale.a" ]; then
+          # 2. Сборка FFmpeg (с флагом --enable-avresample)
+          if [ ! -f "$GITHUB_WORKSPACE/TMessagesProj/jni/ffmpeg/build/armeabi-v7a/lib/libavresample.a" ]; then
             echo "Compiling FFmpeg for Android architectures..."
             cd "$GITHUB_WORKSPACE/TMessagesProj/jni/ffmpeg"
             
@@ -78,6 +78,7 @@ jobs:
               ./configure \
                 --prefix="$OUT_DIR" \
                 --enable-static \
+                --enable-avresample \
                 --disable-shared \
                 --disable-doc \
                 --disable-programs \
@@ -99,8 +100,8 @@ jobs:
               make install
             }
 
-            build_ffmpeg_arch "armeabi-v7a" "armv7a-linux-androideabi" "16" "arm"
-            build_ffmpeg_arch "arm64-v8a" "aarch64-linux-android" "21" "aarch64"build_ffmpeg_arch "x86" "i686-linux-android" "16" "x86"
+            build_ffmpeg_arch "armeabi-v7a" "armv7a-linux-androideabi" "16" "arm"build_ffmpeg_arch "arm64-v8a" "aarch64-linux-android" "21" "aarch64"
+            build_ffmpeg_arch "x86" "i686-linux-android" "16" "x86"
             build_ffmpeg_arch "x86_64" "x86_64-linux-android" "21" "x86_64"
           fi
 
