@@ -83,7 +83,7 @@ jobs:
             build_boring_arch "x86_64" "21"
           fi
 
-          # 2. Сборка FFmpeg
+          # 2. Сборка FFmpeg + копирование внутренних заголовков (isom.h и др.)
           if [ ! -f "$GITHUB_WORKSPACE/TMessagesProj/jni/ffmpeg/build/armeabi-v7a/lib/libavresample.a" ]; then
             echo "Compiling FFmpeg for Android architectures..."
             cd "$GITHUB_WORKSPACE/TMessagesProj/jni/ffmpeg"
@@ -118,6 +118,9 @@ jobs:
                 --enable-cross-compile
               make -j$(nproc)
               make install
+              cp -rn libavformat/*.h "$OUT_DIR/include/libavformat/" || true
+              cp -rn libavcodec/*.h "$OUT_DIR/include/libavcodec/" || true
+              cp -rn libavutil/*.h "$OUT_DIR/include/libavutil/" || true
             }
 
             build_ffmpeg_arch "armeabi-v7a" "armv7a-linux-androideabi" "16" "arm"
