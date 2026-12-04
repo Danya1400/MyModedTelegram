@@ -22,8 +22,8 @@ jobs:
           
           REPO_URL="https://github.com""/DrKLO/Telegram.git"
           git clone --depth 1 --recurse-submodules "$REPO_URL" /tmp/tg_official
-          for dir in ffmpeg tgcalls boringssl lz4 rlottie voip; do
-            if [ -d "/tmp/tg_official/TMessagesProj/jni/$dir" ]; then
+          for dir in ffmpeg tgcalls boringssl lz4 rlottie; do
+            if [ -z "$(ls -A "TMessagesProj/jni/$dir" 2>/dev/null)" ] && [ -d "/tmp/tg_official/TMessagesProj/jni/$dir" ]; then
               rm -rf "TMessagesProj/jni/$dir"
               cp -r "/tmp/tg_official/TMessagesProj/jni/$dir" "TMessagesProj/jni/"
             fi
