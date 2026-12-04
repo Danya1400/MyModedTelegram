@@ -36,8 +36,22 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: Accept Android SDK Licenses
-        run: yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
+      - name: Install NDK 21.4 and Build Native Libs (FFmpeg & BoringSSL)
+        run: |
+          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
+          $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "ndk;21.4.7075529"
+          export NDK="$ANDROID_HOME/ndk/21.4.7075529"
+          export PATH="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin:$PATH"
+          
+          cd TMessagesProj/jni
+          if [ -f "build_ffmpeg_clang.sh" ] && [ ! -f "ffmpeg/build/armeabi-v7a/lib/libswscale.a" ]; then
+            chmod +x build_ffmpeg_clang.sh
+            ./build_ffmpeg_clang.sh
+          fi
+          if [ -f "build_boringssl.sh" ] && [ ! -d "boringssl/build" ]; then
+            chmod +x build_boringssl.sh
+            ./build_boringssl.sh
+          fi
 
       - name: Create API_KEYS file
         run: |
